@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>flērcafē - Drinks Menu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@200;300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --gold: #c5a059; 
+            --dark-bg: #000000;
+            --card-bg: rgba(0, 0, 0, 0.88);
+            --text-main: #ffffff;
+            --text-dim: #f0f0f0;
+            --border: rgba(197, 160, 89, 0.45);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background-color: var(--dark-bg); 
+            font-family: 'Montserrat', sans-serif; 
+            color: var(--text-main);
+            overflow: hidden; /* Prevenim scroll-ul vertical principal */
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* CONTAINERUL PENTRU SCROLL ORIZONTAL */
+        .horizontal-scroller {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Ascundem bara de scroll pentru un aspect imaculat */
+        .horizontal-scroller::-webkit-scrollbar { display: none; }
+        .horizontal-scroller { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .slide {
+            flex: 0 0 100vw;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 40px 8%;
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: auto; /* Permite scroll în jos DOAR dacă slide-ul are prea mult text pe mobil */
+            border-right: 1px solid #1a1a1a;
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            scroll-snap-align: start;
+        }
+
+        .slide::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 1;
+        }
+
+        /* --- BACKGROUND ASSIGNMENT --- */
+        .bg-coffee-main { 
+            background-image: url('poza2espressor.jpg') !important; 
+            background-position: center center;
+            background-size: cover; /* Modificat pentru a umple perfect ecranul */
+            background-color: #000;
+        }
+        .bg-scissors { 
+            background-image: url('poza3foarfeca.jpg') !important; 
+        }
+        .bg-museum { 
+            background-image: url('poza3muzeu.jpg') !important; 
+        }
+
+        /* --- EFECTE DE TRANZIȚIE PREMIUM --- */
+        .slide {
+            transition: opacity 0.6s ease;
+            opacity: 0.2; /* Este mai întunecat când nu e în focus */
+        }
+        
+        .slide.active {
+            opacity: 1; /* Se luminează când e pagina curentă */
+        }
+
+        .slide > * { 
+            position: relative; 
+            z-index: 2; 
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* La activarea slide-ului, elementele apar și glisează în sus */
+        .slide.active > * {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Efect de cascadă (staggering) pentru apariția elementelor */
+        .slide.active > *:nth-child(1) { transition-delay: 0.1s; }
+        .slide.active > *:nth-child(2) { transition-delay: 0.25s; }
+        .slide.active > *:nth-child(3) { transition-delay: 0.4s; }
+        .slide.active > *:nth-child(4) { transition-delay: 0.55s; }
+
+        h1, h2, h3 { font-family: 'Playfair Display', serif; text-transform: uppercase; letter-spacing: 4px; }
+        h1 { font-size: 58px; color: var(--gold); margin-bottom: 5px; text-shadow: 0 4px 15px rgba(0,0,0,1); }
+        h2 { font-size: 28px; color: var(--gold); border-bottom: 2px solid var(--gold); padding-bottom: 10px; margin-bottom: 25px; display: inline-block; }
+        
+        .price { color: var(--gold); font-weight: 700; white-space: nowrap; font-size: 1.1em; text-align: right; }
+        .ml { font-size: 11px; color: var(--gold); text-transform: lowercase; font-weight: 400; margin-left: 6px; }
+        .ingredients { font-size: 12px; color: var(--text-dim); font-style: italic; display: block; margin-top: 4px; font-weight: 400; line-height: 1.4; }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 60px;
+            align-items: start;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+        tr:last-child td { border-bottom: none; }
+        
+        .category-label {
+            font-size: 17px;
+            color: var(--gold);
+            margin-bottom: 10px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 5px rgba(0,0,0,1);
+        }
+
+        .logo-wrap {
+            width: 150px; height: 150px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 15px;
+            padding: 5px;
+            box-shadow: 0 0 50px rgba(197, 160, 89, 0.7);
+            border: 3px solid var(--gold);
+        }
+        .logo-img { width: 92%; height: 92%; border-radius: 50%; object-fit: cover; }
+
+        .tagline { font-family: 'Playfair Display', serif; font-style: italic; font-size: 22px; color: #fff; margin-top: 5px; }
+        
+        .highlight-card {
+            background: var(--card-bg);
+            padding: 18px;
+            border: 1px solid var(--gold);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .promo-badge {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--gold);
+            color: var(--dark-bg);
+            padding: 2px 12px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .flex-center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+        .sweetness { 
+            background: var(--gold); 
+            color: var(--dark-bg); 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-size: 0.75em; 
+            text-transform: uppercase; 
+            font-weight: 800; 
+            margin-right: 8px; 
+            letter-spacing: 1px;
+            display: inline-block;
+        }
+
+        @media (max-width: 1024px) {
+            .menu-grid { grid-template-columns: 1fr; gap: 0; }
+            .slide { padding: 30px 5%; }
+            h1 { font-size: 38px; }
+            .bg-coffee-main { background-size: cover; }
+            .nav-btn { display: none !important; } /* Pe mobil ascundem sagetile (se foloseste swipe) */
+        }
+
+        /* Stilizare butoane navigare stanga-dreapta */
+        .nav-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover { background: var(--gold); color: #000; scale: 1.1; }
+        .nav-btn.left { left: 15px; }
+        .nav-btn.right { right: 15px; }
+    </style>
+</head>
+<body>
+
+<!-- DESCHIDEM CONTAINERUL ORIZONTAL AICI -->
+<div class="horizontal-scroller">
+
+<!-- SLIDE 1: WELCOME (BG: ESPRESSOR VIZIBIL TOTAL) -->
+<section class="slide flex-center bg-coffee-main">
+    <div class="logo-wrap">
+        <img src="IMG_0060.JPEG" alt="flērcafē" class="logo-img">
+    </div>
+    <h1>flērcafē</h1>
+    <p class="tagline">Art, Coffee & Spirits</p>
+    <p style="margin-top: 15px; color: var(--gold); font-size: 12px; letter-spacing: 4px; font-weight: 600; text-transform: uppercase;">BUCHAREST • MAR<span style="text-transform: lowercase;">e</span></p>
+</section>
+
+<!-- SLIDE 2: THE STORY / CONCEPT -->
+<section class="slide flex-center bg-coffee-main">
+    <h2>Concept & Identitate</h2>
+    <div style="max-width: 900px; background: rgba(0,0,0,0.75); padding: 50px; border: 1px solid var(--gold); position: relative; backdrop-filter: blur(12px);">
+        <div style="position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #000; padding: 4px 15px; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 3px;">
+            Povestea Noastră
+        </div>
+        <p style="font-size: 20px; line-height: 1.8; color: #f0f0f0; font-family: 'Playfair Display', serif; font-style: italic; text-align: center;">
+            Născut la intersecția dintre rigoarea cafelei de specialitate și libertatea artei contemporane, <span style="color: var(--gold); font-weight: 700;">flērcafē</span> nu este doar o destinație – este o stare de spirit curatoriată.
+            <br><br>
+            Situat în inima cartierului Primăverii, la parterul „Monolitului Negru” al Muzeului MAre, spațiul nostru te invită la un dialog senzorial. Aici, estetica minimalistă întâlnește căldura și ospitalitatea sufletului levantin. 
+            <br><br>
+            Fiecare extracție de cafea, fiecare preparat artizanal din meniul nostru Mezze și fiecare semnătură din paharul de cocktail devin, la rândul lor, mici opere de artă.
+        </p>
+    </div>
+</section>
+
+<!-- SLIDE 3: THE COFFEE RITUAL -->
+<section class="slide bg-coffee-main">
+    <h2>The Daily Ritual <span style="font-weight: 300; font-size: 0.6em;">(Coffee)</span></h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label">Black Coffee</div>
+            <table>
+                <tr>
+                    <td><strong>Espresso</strong> <span class="ml">30ml</span><span class="ingredients">Single shot Ethiopia Single Origin Arabica</span></td>
+                    <td class="price">15 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Espresso Double</strong> <span class="ml">60ml</span><span class="ingredients">Double shot Ethiopia - High intensity extraction</span></td>
+                    <td class="price">18 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Filter Coffee (Moccamaster)</strong> <span class="ml">200ml</span><span class="ingredients">Brazil Single Origin - Clean & Balanced profile</span></td>
+                    <td class="price">21 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Long Black</strong> <span class="ml">110ml</span><span class="ingredients">60ml double shot Ethiopia + 50ml hot water</span></td>
+                    <td class="price">18 RON</td>
+                </tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label">Milk Beverages</div>
+            <table>
+                <tr>
+                    <td><strong>Cortado</strong> <span class="ml">110ml</span><span class="ingredients">60ml double shot espresso + 50ml velvety fresh milk</span></td>
+                    <td class="price">19 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Flat White</strong> <span class="ml">150ml</span><span class="ingredients">60ml double shot espresso + 90ml silky steamed milk</span></td>
+                    <td class="price">23 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Latte</strong> <span class="ml">250ml</span><span class="ingredients">60ml double shot espresso + 190ml steamed milk</span></td>
+                    <td class="price">26 RON</td>
+                </tr>
+            </table>
+            <p style="margin-top: 8px; font-size: 11px; color: var(--gold); font-weight: 600;">Alternative: Lapte Ovăz / Fără Lactoză (+4 RON)</p>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 4: SPECIALTIES -->
+<section class="slide bg-coffee-main">
+    <h2>Specialties & Cold Brew</h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label">Iced & Hot Concepts</div>
+            <table>
+                <tr>
+                    <td><strong>MARe Hot Chocolate</strong> <span class="ml">250ml</span><span class="ingredients">30g melted dark chocolate, milk, pink salt</span></td>
+                    <td class="price">26 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Matcha Latte</strong> <span class="ml">250ml</span><span class="ingredients">1.5g Ceremonial Matcha + 220ml milk</span></td>
+                    <td class="price">30 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Iced Matcha</strong> <span class="ml">250ml</span><span class="ingredients">Matcha powder + milk, ice</span></td>
+                    <td class="price">30 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Pink Bubbles Matcha</strong> <span class="ml">230ml</span><span class="ingredients">Matcha + 200ml Pink Tonic Botanical</span></td>
+                    <td class="price">34 RON</td>
+                </tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label">Cold Brew Ritual</div>
+            <table>
+                <tr>
+                    <td><strong>Cold Brew Tonic</strong> <span class="ml">250ml</span><span class="ingredients">50ml cold brew + 200ml Premium tonic water</span></td>
+                    <td class="price">29 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Fler Frappé</strong> <span class="ml">300ml</span><span class="ingredients">Espresso, milk, brown sugar, ice, whipped cream</span></td>
+                    <td class="price">30 RON</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 5: AFFOGATO -->
+<section class="slide bg-coffee-main">
+    <h2>Affogato Experience</h2>
+    <div class="menu-grid">
+        <div class="highlight-card">
+            <div class="promo-badge">Gelato Concept</div>
+            <table>
+                <tr>
+                    <td><strong>Classic Affogato</strong><span class="ingredients">1 vanilla gelato scoop + 30ml hot Ethiopia espresso</span></td>
+                    <td class="price">30 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Fler Boozy Affogato</strong><span class="ingredients">Vanilla gelato + 30ml espresso + 20ml Disaronno / Baileys</span></td>
+                    <td class="price">42 RON</td>
+                </tr>
+            </table>
+        </div>
+        <div class="flex-center">
+            <p style="font-style: italic; color: #fff; border: 1px dashed var(--gold); padding: 20px; line-height: 1.6; background: rgba(0,0,0,0.4);">
+                "The ultimate harmony between artisanal gelato and intense specialty espresso."
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 6: SIGNATURES (BG: FOARFECA) -->
+<section class="slide bg-scissors">
+    <h2>Signature Cocktails</h2>
+    <div class="menu-grid">
+        <div>
+            <table>
+                <tr>
+                    <td><strong>Arak Madu</strong> <span class="ml">110ml</span><span class="ingredients">60ml Arak, 25ml lemon juice, 15ml honey, 10ml water</span></td>
+                    <td class="price">35 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Arak Caipirinha</strong> <span class="ml">120ml</span><span class="ingredients">60ml Arak, 1 diced lime, 6g brown sugar, 10ml water</span></td>
+                    <td class="price">34 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Lady Arak</strong> <span class="ml">340ml</span><span class="ingredients">50ml Arak, 15ml Grenadine, 250ml fresh orange juice</span></td>
+                    <td class="price">34 RON</td>
+                </tr>
+                <tr>
+                    <td><strong>Casa Blanca</strong> <span class="ml">155ml</span><span class="ingredients">50ml Arak, 50ml pineapple, 25ml lemon, 20ml coconut liqueur, mint</span></td>
+                    <td class="price">37 RON</td>
+                </tr>
+            </table>
+        </div>
+        <div class="highlight-card">
+            <div class="promo-badge">House Special</div>
+            <h3 style="font-size: 18px; margin-bottom: 5px;">ARAK MADU: TASTE OF VICTORY</h3>
+            <p style="font-size: 13px; font-style: italic; color: #fff;">A flērcafē masterpiece where Levant meets the gold of honey.</p>
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                <strong>Fleur Madu</strong> <span class="ml">115ml</span>
+                <span class="ingredients">50ml Arak, 30ml lemon, 20ml mango, 15ml honey syrup</span>
+                <p class="price" style="text-align: left;">35 RON</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 7: SPRITZ TIME -->
+<section class="slide bg-scissors">
+    <h2>Spritz Time</h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label">Classic Spritz</div>
+            <table>
+                <tr><td><strong>Aperol Spritz</strong> <span class="ml">250ml</span><span class="ingredients">90ml Prosecco, 60ml Aperol, 30ml apă minerală, felie portocală</span></td><td class="price">33 RON</td></tr>
+                <tr><td><strong>Hugo Spritz</strong> <span class="ml">250ml</span><span class="ingredients">100ml Prosecco, 30ml sirop soc, 20ml lime, mentă proaspătă</span></td><td class="price">33 RON</td></tr>
+                <tr><td><strong>Sarti Spritz</strong> <span class="ml">250ml</span><span class="ingredients">90ml Prosecco, 60ml Sarti Rosa, 30ml apă minerală, felie de lime</span></td><td class="price">33 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label">Signature Spritz</div>
+            <table>
+                <tr><td><strong>Limoncello Spritz</strong> <span class="ml">250ml</span><span class="ingredients">90ml Prosecco, 60ml Limoncello, 30ml apă minerală, lămâie</span></td><td class="price">33 RON</td></tr>
+                <tr><td><strong>Negroni Sbagliato</strong> <span class="ml">120ml</span><span class="ingredients">40ml Prosecco, 40ml Campari, 40ml Cinzano Rosso, portocală</span></td><td class="price">33 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 8: GIN SELECTION -->
+<section class="slide bg-scissors">
+    <h2>Gin Selection</h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label">Gin & Tonic</div>
+            <table>
+                <tr><td><strong>Gin Tonic Classic</strong> <span class="ml">250ml</span><span class="ingredients">50ml Tanqueray Dry, 200ml apă tonică, ienupăr, lime</span></td><td class="price">30 RON</td></tr>
+                <tr><td><strong>Gin Tonic Pink</strong> <span class="ml">250ml</span><span class="ingredients">50ml Gordon's Pink, 200ml apă tonică, fructe roșii, mentă</span></td><td class="price">31 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label">Modern Gin</div>
+            <table>
+                <tr><td><strong>The Banker</strong> <span class="ml">160ml</span><span class="ingredients">50ml Aperol, 60ml Gin Pink, 20ml suc lămâie, 10ml sirop zahăr</span></td><td class="price">33 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 9: MODERN CLASSICS -->
+<section class="slide bg-scissors">
+    <h2>Modern Classics</h2>
+    <div class="menu-grid">
+        <table>
+            <tr><td><strong>Don Paloma</strong> <span class="ml">160ml</span><span class="ingredients">50ml Don Julio Blanco, 20ml lime, 90ml Grapefruit Soda</span></td><td class="price">35 RON</td></tr>
+            <tr><td><strong>Cherry Silk</strong> <span class="ml">85ml</span><span class="ingredients">40ml Whiskey, 20ml dry Vermouth, 25ml sirop de cireșe clarificat</span></td><td class="price">34 RON</td></tr>
+            <tr><td><strong>Velvet Espresso Martini</strong> <span class="ml">135ml</span><span class="ingredients">40ml Vodka, 30ml Espresso, 20ml Disaronno Velvet, 10ml sirop vanilie</span></td><td class="price">33 RON</td></tr>
+            <tr><td><strong>Porn Star Martini</strong> <span class="ml">140ml</span><span class="ingredients">40ml Vodka, 20ml Passoa, 30ml piure fructul pasiunii, 50ml shot Prosecco</span></td><td class="price">34 RON</td></tr>
+        </table>
+        <table>
+            <tr><td><strong>Margarita</strong> <span class="ml">110ml</span><span class="ingredients">50ml Tequila, 20ml Triple Sec, 30ml suc lime, sare de mare</span></td><td class="price">33 RON</td></tr>
+            <tr><td><strong>Strawberry Daiquiri</strong> <span class="ml">130ml</span><span class="ingredients">50ml White Rum, 30ml suc lime, 50g căpșuni proaspete, 10ml sirop</span></td><td class="price">33 RON</td></tr>
+        </table>
+    </div>
+</section>
+
+<!-- SLIDE 10: TRADITIONAL CLASSICS -->
+<section class="slide bg-scissors">
+    <h2>Traditional Classics</h2>
+    <div class="menu-grid">
+        <table>
+            <tr><td><strong>Negroni</strong> <span class="ml">105ml</span><span class="ingredients">30ml Gin, 30ml Campari, 30ml Cinzano Rosso, orange peel</span></td><td class="price">33 RON</td></tr>
+            <tr><td><strong>Old Fashioned</strong> <span class="ml">100ml</span><span class="ingredients">50ml Bulleit Bourbon, 10ml sirop zahăr, 3 picături bitters, orange peel</span></td><td class="price">34 RON</td></tr>
+            <tr><td><strong>Disaronno Sour</strong> <span class="ml">110ml</span><span class="ingredients">50ml Disaronno, 30ml suc proaspăt lămâie, 15ml sirop zahăr</span></td><td class="price">30 RON</td></tr>
+            <tr><td><strong>Mojito</strong> <span class="ml">250ml</span><span class="ingredients">50ml White Rum, 30ml lime, 10g zahăr brun, mentă, 50ml apă minerală</span></td><td class="price">30 RON</td></tr>
+        </table>
+        <table>
+            <tr><td><strong>Mai Tai</strong> <span class="ml">225ml</span><span class="ingredients">30ml White Rum, 30ml Dark Rum, 20ml lime, 15ml Orgeat, 15ml Triplu Sec</span></td><td class="price">34 RON</td></tr>
+            <tr><td><strong>Pina Colada</strong> <span class="ml">210ml</span><span class="ingredients">50ml White Rum, 90ml suc ananas, 30ml cremă de cocos</span></td><td class="price">33 RON</td></tr>
+            <tr><td><strong>Cuba Libre</strong> <span class="ml">250ml</span><span class="ingredients">50ml White Rum, 20ml suc lime, 150ml Cola</span></td><td class="price">29 RON</td></tr>
+            <tr><td><strong>White Russian</strong> <span class="ml">150ml</span><span class="ingredients">50ml Vodka, 30ml lichior de cafea, 30ml frișcă lichidă</span></td><td class="price">29 RON</td></tr>
+        </table>
+    </div>
+</section>
+
+<!-- SLIDE 11: MOCKTAILS -->
+<section class="slide bg-scissors">
+    <h2>Mocktails <span style="font-weight: 300; font-size: 0.6em;">(Non-Alcoholic)</span></h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label"><i class="fa-solid fa-wine-glass-empty"></i> Zero Spritz & Gin</div>
+            <table>
+                <tr><td><strong>Crodino Spritz</strong> <span class="ml">250ml</span><span class="ingredients">Crodino Biondo, apă minerală, felie de portocală</span></td><td class="price">26 RON</td></tr>
+                <tr><td><strong>Hugo 0 Alcool</strong> <span class="ml">250ml</span><span class="ingredients">Sirop de soc, mentă proaspătă, lime, apă tonică</span></td><td class="price">26 RON</td></tr>
+                <tr><td><strong>Gin Tonic 0.0</strong> <span class="ml">250ml</span><span class="ingredients">Gin non-alcoolic, apă tonică premium, ienupăr, lime</span></td><td class="price">27 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label"><i class="fa-solid fa-martini-glass-empty"></i> Virgin Concepts</div>
+            <table>
+                <tr><td><strong>Fler Virgin</strong> <span class="ml">250ml</span><span class="ingredients">50ml piure mango, 20ml suc lămâie, 10g mentă, 170ml apă tonică</span></td><td class="price">26 RON</td></tr>
+                <tr><td><strong>Green Apple Fizz</strong> <span class="ml">250ml</span><span class="ingredients">60ml suc măr verde, 20ml fresh lime, 170ml apă tonică</span></td><td class="price">27 RON</td></tr>
+                <tr><td><strong>Exotic Sunrise</strong> <span class="ml">300ml</span><span class="ingredients">100ml suc ananas, 20ml grenadine, 180ml fresh de portocale</span></td><td class="price">27 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 12: REFRESHMENTS & BEER -->
+<section class="slide bg-scissors">
+    <h2>Refreshments & Beer</h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label"><i class="fa-solid fa-lemon"></i> Lemonades & Smoothies</div>
+            <table>
+                <tr><td><strong>Limonadă Clasică</strong> <span class="ml">400ml</span><span class="ingredients">60ml suc lămâie fresh, 30ml sirop de zahăr, 310ml apă</span></td><td class="price">22 RON</td></tr>
+                <tr><td><strong>Limonadă cu Mentă</strong> <span class="ml">400ml</span><span class="ingredients">60ml lămâie fresh, 10g mentă proaspătă, 30ml sirop, 300ml apă</span></td><td class="price">23 RON</td></tr>
+                <tr><td><strong>Rose Lemonade</strong> <span class="ml">400ml</span><span class="ingredients">60ml lămâie fresh, 40ml sirop de trandafiri, 300ml apă minerală</span></td><td class="price">26 RON</td></tr>
+                <tr><td><strong>Smoothies</strong> <span class="ml">330ml</span><span class="ingredients">150g mix fructe proaspete (Sunrise/Green), 180ml suc de mere</span></td><td class="price">27 RON</td></tr>
+            </table>
+
+            <div class="category-label" style="margin-top: 30px;"><i class="fa-solid fa-droplet"></i> Water & Soda</div>
+            <table>
+                <tr><td><strong>Apă plată / minerală</strong> <span class="ml">750ml</span></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Apă plată / minerală</strong> <span class="ml">330ml</span></td><td class="price">12 RON</td></tr>
+                <tr><td><strong>Coca-Cola</strong> <span class="ml">250ml</span><span class="ingredients">Regular / Zero Zahăr</span></td><td class="price">14 RON</td></tr>
+                <tr><td><strong>Fanta / Sprite</strong> <span class="ml">250ml</span><span class="ingredients">Portocale / Madness / Lemon-Lime</span></td><td class="price">14 RON</td></tr>
+                <tr><td><strong>Schweppes</strong> <span class="ml">250ml</span><span class="ingredients">Kinley Tonic / Bitter Lemon / Mandarin</span></td><td class="price">14 RON</td></tr>
+                <tr><td><strong>Fuzetea</strong> <span class="ml">250ml</span><span class="ingredients">Piersică / Lămâie / Fructe de pădure</span></td><td class="price">14 RON</td></tr>
+                <tr><td><strong>Cappy Nectar</strong> <span class="ml">250ml</span><span class="ingredients">Portocale / Piersici / Mere roșii / Vișine</span></td><td class="price">14 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label"><i class="fa-solid fa-beer-mug-empty"></i> Beer Selection</div>
+            <table>
+                <tr><td><strong>Nenea Iancu</strong> <span class="ml">500ml</span><span class="ingredients">Blondă / Nefiltrată</span></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Corona Extra</strong> <span class="ml">355ml</span></td><td class="price">21 RON</td></tr>
+                <tr><td><strong>Ground Zero Craft</strong> <span class="ml">330ml</span><span class="ingredients">București Craft Beer</span></td><td class="price">22 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 13: PURE SPIRITS (SINGLE SHOTS) -->
+<section class="slide bg-scissors">
+    <h2>Pure Spirits <span style="font-weight: 300; font-size: 0.6em;">(40ml)</span></h2>
+    <div class="menu-grid">
+        <div>
+            <div class="category-label"><i class="fa-solid fa-glass-whiskey"></i> Whiskey & Bourbon</div>
+            <table>
+                <tr><td><strong>Bulleit Bourbon</strong></td><td class="price">22 RON</td></tr>
+                <tr><td><strong>Jack Daniel's Old No. 7</strong></td><td class="price">21 RON</td></tr>
+                <tr><td><strong>Gentleman Jack</strong></td><td class="price">27 RON</td></tr>
+                <tr><td><strong>Johnnie Walker Black Label 12 YO</strong></td><td class="price">22 RON</td></tr>
+                <tr><td><strong>Johnnie Walker Black Ruby</strong></td><td class="price">26 RON</td></tr>
+                <tr><td><strong>Macallan 12 YO Double Cask</strong></td><td class="price">36 RON</td></tr>
+                <tr><td><strong>Macallan Ruby</strong></td><td class="price">100 RON</td></tr>
+                <tr><td><strong>Glenfiddich 12 YO</strong></td><td class="price">27 RON</td></tr>
+            </table>
+            
+            <div class="category-label" style="margin-top: 20px;"><i class="fa-solid fa-bottle-droplet"></i> Vodka & Gin</div>
+            <table>
+                <tr><td><strong>Ketel One</strong></td><td class="price">21 RON</td></tr>
+                <tr><td><strong>Grey Goose</strong></td><td class="price">29 RON</td></tr>
+                <tr><td><strong>Tanqueray London Dry</strong></td><td class="price">21 RON</td></tr>
+                <tr><td><strong>Hendrick's Gin</strong></td><td class="price">29 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label"><i class="fa-solid fa-martini-glass"></i> Rum & Tequila</div>
+            <table>
+                <tr><td><strong>Zacapa Centenario 23</strong></td><td class="price">34 RON</td></tr>
+                <tr><td><strong>Diplomatico Reserva Exclusiva</strong></td><td class="price">30 RON</td></tr>
+                <tr><td><strong>Don Julio Blanco</strong></td><td class="price">30 RON</td></tr>
+                <tr><td><strong>Don Julio Reposado</strong></td><td class="price">36 RON</td></tr>
+            </table>
+
+            <div class="category-label" style="margin-top: 20px;"><i class="fa-solid fa-wine-glass"></i> Liqueurs & Aperitifs</div>
+            <table>
+                <tr><td><strong>Arak</strong> <span class="ingredients">Tradițional Levant</span></td><td class="price">22 RON</td></tr>
+                <tr><td><strong>Disaronno Amaretto</strong></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Disaronno Velvet</strong></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Baileys Irish Cream</strong></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Campari / Aperol</strong></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Jägermeister</strong></td><td class="price">19 RON</td></tr>
+                <tr><td><strong>Lichior de Cafea</strong> <span class="ingredients">Kahlúa / Tia Maria</span></td><td class="price">19 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 14: WINES (DETALIATE) -->
+<section class="slide bg-scissors">
+    <h2>Wine Selection</h2>
+    <div class="menu-grid" style="gap: 10px 40px;">
+        <div>
+            <div class="category-label"><i class="fa-solid fa-wine-glass"></i> By the Glass (150ml)</div>
+            <table>
+                <tr><td><strong>Davino VAST Alb</strong> <span class="ingredients"><span class="sweetness">Sec</span>Note proaspete de citrice și fructe albe</span></td><td class="price">29 RON</td></tr>
+                <tr><td><strong>Davino VAST Rosé</strong> <span class="ingredients"><span class="sweetness">Sec</span>Arome delicate de cireșe și zmeură</span></td><td class="price">29 RON</td></tr>
+                <tr><td><strong>Davino VAST Roșu</strong> <span class="ingredients"><span class="sweetness">Sec</span>Corp mediu, note de fructe de pădure</span></td><td class="price">30 RON</td></tr>
+                <tr><td><strong>Cinzano Prosecco</strong> <span class="ingredients"><span class="sweetness">Extra Dry</span>Perlaj fin, note florale</span></td><td class="price">26 RON</td></tr>
+            </table>
+
+            <div class="category-label" style="margin-top: 20px;"><i class="fa-solid fa-bottle-wine"></i> Vin Alb / White Wine (750ml)</div>
+            <table>
+                <tr><td><strong>Davino Iacob Alb</strong> <span class="ingredients"><span class="sweetness">Sec</span>Cupaj elegant, arome de flori de câmp</span></td><td class="price">128 RON</td></tr>
+                <tr><td><strong>Davino Domaine Ceptura Blanc</strong> <span class="ingredients"><span class="sweetness">Sec</span>Complex, maturat, vanilie și fructe exotice</span></td><td class="price">188 RON</td></tr>
+                <tr><td><strong>Sole Chardonnay</strong> <span class="ingredients"><span class="sweetness">Sec</span>Corpolent, arome intense de piersici și unt</span></td><td class="price">144 RON</td></tr>
+                <tr><td><strong>Sole Sauvignon Blanc</strong> <span class="ingredients"><span class="sweetness">Sec</span>Proaspăt, vioi, note de citrice și fructe tropicale</span></td><td class="price">144 RON</td></tr>
+                <tr><td><strong>Sole Fetească Regală</strong> <span class="ingredients"><span class="sweetness">Sec</span>Aromă fină de flori albe și mere verzi</span></td><td class="price">144 RON</td></tr>
+                <tr><td><strong>Roza de Sâmburești</strong> <span class="ingredients"><span class="sweetness">Demidulce</span>Aromat, note bogate de trandafiri (Opțional)</span></td><td class="price">124 RON</td></tr>
+            </table>
+        </div>
+        <div>
+            <div class="category-label"><i class="fa-solid fa-wine-bottle"></i> Vin Rosé & Roșu (750ml)</div>
+            <table>
+                <tr><td><strong>Davino Iacob Rosé</strong> <span class="ingredients"><span class="sweetness">Sec</span>Proaspăt, note vibrante de fructe roșii de vară</span></td><td class="price">128 RON</td></tr>
+                <tr><td><strong>Sole Rosé</strong> <span class="ingredients"><span class="sweetness">Sec</span>Elegant, arome subtile de căpșuni și trandafiri</span></td><td class="price">132 RON</td></tr>
+                <tr><td><strong>Muse Night Rosé</strong> <span class="ingredients"><span class="sweetness">Demisec</span>Note captivante și dulci de cireșe și zmeură</span></td><td class="price">148 RON</td></tr>
+                <tr><td><strong>Davino Iacob Roșu</strong> <span class="ingredients"><span class="sweetness">Sec</span>Cupaj maturat, note de prune uscate și piper negru</span></td><td class="price">144 RON</td></tr>
+                <tr><td><strong>Selene Merlot</strong> <span class="ingredients"><span class="sweetness">Sec</span>Intens, arome profunde de mure, catifelat</span></td><td class="price">160 RON</td></tr>
+                <tr><td><strong>Porto Cruz Tawny</strong> <span class="ingredients"><span class="sweetness">Dulce</span>Vin de desert licoros, note de nuci și caramel</span></td><td class="price">168 RON</td></tr>
+            </table>
+
+            <div class="category-label" style="margin-top: 20px;"><i class="fa-solid fa-champagne-glasses"></i> Șampanie & Spumante</div>
+            <table>
+                <tr><td><strong>Moët & Chandon Brut Imperial</strong> <span class="ingredients"><span class="sweetness">Brut</span>Eleganță clasică, măr verde și citrice</span></td><td class="price">360 RON</td></tr>
+                <tr><td><strong>Moët & Chandon Nectar Imperial</strong> <span class="ingredients"><span class="sweetness">Demisec</span>Bogat, arome intense de fructe exotice</span></td><td class="price">380 RON</td></tr>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SLIDE 15: MARe EXPERIENCE (BG: MUSEUM) -->
+<section class="slide flex-center bg-museum">
+    <div class="logo-wrap"><img src="IMG_0060.JPEG" alt="flērcafē" class="logo-img"></div>
+    <h1>The MAR<span style="text-transform: lowercase;">e</span> Experience</h1>
+    <p class="tagline">Where Art Meets Aroma</p>
+    <div style="margin-top: 30px; padding: 40px; background: rgba(0,0,0,0.85); border: 1px solid var(--gold); max-width: 800px; backdrop-filter: blur(10px);">
+        <p style="font-size: 18px; line-height: 1.8; color: #f0f0f0; font-family: 'Playfair Display', serif; font-style: italic; text-align: center;">
+            "Vă mulțumim că ne-ați trecut pragul. Mai mult decât o simplă destinație, am creat <span style="color: var(--gold); font-weight: 700;">flērcafē</span> ca pe o extensie a experienței culturale oferite de Muzeul de Artă Recentă (MAre). 
+            <br><br>
+            Fiecare detaliu, de la designul minimalist la selecția riguroasă a ingredientelor și a băuturilor noastre premium, reflectă pasiunea noastră pentru frumos, calitate și ospitalitate autentică levantină. Vă invităm să vă relaxați, să savurați momentul și să lăsați arta să vă inspire."
+        </p>
+    </div>
+    <p style="margin-top: 30px; color: var(--gold); font-size: 12px; letter-spacing: 4px; font-weight: 600; text-transform: uppercase;">Bulevardul Primăverii 15 • București</p>
+</section>
+
+</div> <!-- INCHIDEM CONTAINERUL ORIZONTAL -->
+
+<!-- Butoane navigare (vizibile pe desktop) -->
+<button class="nav-btn left" onclick="scrollSlide(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+<button class="nav-btn right" onclick="scrollSlide(1)"><i class="fa-solid fa-chevron-right"></i></button>
+
+<script>
+    // Funcție pentru navigarea cu săgețile clickabile de pe ecran
+    function scrollSlide(direction) {
+        const scroller = document.querySelector('.horizontal-scroller');
+        const slideWidth = window.innerWidth;
+        scroller.scrollBy({ left: direction * slideWidth, behavior: 'smooth' });
+    }
+    
+    // Funcție pentru navigarea fluidă folosind săgețile de la tastatură (Left/Right)
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') scrollSlide(1);
+        if (e.key === 'ArrowLeft') scrollSlide(-1);
+    });
+
+    // Observer pentru declanșarea animațiilor când un slide intră în ecran
+    document.addEventListener("DOMContentLoaded", function() {
+        const slides = document.querySelectorAll('.slide');
+        
+        const observerOptions = {
+            root: document.querySelector('.horizontal-scroller'),
+            rootMargin: '0px',
+            threshold: 0.5 // Se activează când slide-ul este cel puțin 50% vizibil pe ecran
+        };
+
+        const slideObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                } else {
+                    entry.target.classList.remove('active');
+                }
+            });
+        }, observerOptions);
+
+        slides.forEach(slide => {
+            slideObserver.observe(slide);
+        });
+    });
+</script>
+
+</body>
+</html>
